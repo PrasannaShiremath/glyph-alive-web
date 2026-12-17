@@ -1,0 +1,2 @@
+/* Classic worker: MediaPipe's 0.10.x WASM loader can use importScripts. */
+self.onmessage=async ({data})=>{if(data.type!=='generate')return;try{const {processPortrait}=await import('./pipeline.js');const portrait=await processPortrait(data.blob,data.options,(stage,message)=>self.postMessage({type:'progress',stage,message}));self.postMessage({type:'result',portrait});}catch(e){self.postMessage({type:'error',message:e.message||String(e)});}};

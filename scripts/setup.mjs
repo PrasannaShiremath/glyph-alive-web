@@ -1,0 +1,10 @@
+import {mkdir,copyFile,readdir,stat,rename,rm} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const src=resolve(root,'node_modules/@mediapipe/tasks-vision'),vendor=resolve(root,'public/vendor'),models=resolve(root,'public/models');
+await mkdir(resolve(vendor,'wasm'),{recursive:true});await mkdir(models,{recursive:true});
+try{await copyFile(resolve(src,'vision_bundle.mjs'),resolve(vendor,'vision_bundle.mjs'));for(const name of await readdir(resolve(src,'wasm')))if(/\.(wasm|js)$/.test(name))await copyFile(resolve(src,'wasm',name),resolve(vendor,'wasm',name));for(const name of ['LICENSE','LICENSE.txt','NOTICE','NOTICE.txt'])try{await copyFile(resolve(src,name),resolve(vendor,name));}catch(e){if(e.code!=='ENOENT')throw e;}}catch(e){throw Error('MediaPipe package not installed or incomplete. Run npm install first. '+e.message);}
+const base='https://storage.googleapis.com/mediapipe-models/';const entries={ 'face_landmarker.task':'face_landmarker/face_landmarker/float16/1/face_landmarker.task','hand_landmarker.task':'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task','selfie_multiclass_256x256.tflite':'image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite'};
+for(const [name,path] of Object.entries(entries)){const dest=resolve(models,name);try{if((await stat(dest)).size>10000){console.log('Cached',name);continue;}}catch{}console.log('Downloading',name);const temp=dest+'.part';try{const r=await fetch(base+path,{signal:AbortSignal.timeout(120000)});if(!r.ok)throw Error('HTTP '+r.status);const bytes=Buffer.from(await r.arrayBuffer());if(bytes.length<10000||bytes.length>25*1024*1024)throw Error('Unexpected model size '+bytes.length);const {writeFile}=await import('node:fs/promises');await writeFile(temp,bytes);await rename(temp,dest);}catch(e){await rm(temp,{force:true});throw Error(`Model download failed: ${base+path}\nPlace official model at ${dest} and retry. ${e.message}`);}}
+console.log('Local AI assets prepared.');

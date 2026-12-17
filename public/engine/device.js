@@ -1,0 +1,2 @@
+export const profiles={eco:{maxDimension:1024,dpr:1,fps:30,particles:.45,hands:false},balanced:{maxDimension:1280,dpr:1.5,fps:45,particles:.75,hands:true},ultra:{maxDimension:1600,dpr:2,fps:60,particles:1,hands:true}};
+export function chooseProfile(){const mobile=matchMedia('(pointer: coarse)').matches,cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||4;if(mem<=2||cores<=2)return 'eco';if(mobile||cores<8||mem<8)return 'balanced';return 'ultra';}
